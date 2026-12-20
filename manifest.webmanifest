@@ -1,13 +1,13 @@
 {
- "name": "Viaggio · 여행 플래너",
- "short_name": "Viaggio",
+ "name": "ITALY",
+ "short_name": "ITALY",
  "description": "둘이 같이 쓰는 여행 플래너",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#FFFFFF",
- "theme_color": "#FFFFFF",
+ "background_color": "#ECE9E3",
+ "theme_color": "#ECE9E3",
  "lang": "ko",
  "icons": [
   {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
