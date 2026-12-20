@@ -315,6 +315,7 @@ body.off .offline{display:block}
     <div class="mapwrap"><div id="mapEl" role="application" aria-label="여행 지도"></div></div>
     <div class="legend"><span><i style="background:var(--stay)"></i>숙소</span><span><i class="l" style="background:var(--rail)"></i>기차</span><span><i class="l" style="background:var(--car)"></i>렌트</span><span><i style="background:var(--ink)"></i>일정에 넣은 곳</span><span><i style="background:var(--rosso)"></i>관심</span><span><i style="background:#B5AFA5"></i>추천</span></div>
     <p class="status" id="mapStatus"></p>
+    <button type="button" class="btn line sm" id="gkeyBtn" style="margin-top:10px">구글 지도 연결하기</button>
   </section>
 
   <!-- EXPLORE -->
@@ -463,6 +464,13 @@ body.off .offline{display:block}
   <div><label>분류</label><div class="row" id="docCat"></div></div>
   <div><label for="docSub">설명 (선택)</label><input id="docSub" placeholder="예: 5/2–5/5 · 체크인 15시" autocomplete="off"></div>
   <div class="row" style="flex-wrap:nowrap"><button class="btn" type="submit" id="docSave" style="flex:1">올리기</button><button class="btn line" type="button" data-close>닫기</button></div>
+</form></div>
+
+<div class="sheet" id="gkeySheet" role="dialog" aria-modal="true" aria-labelledby="gkH"><form id="gkeyForm">
+  <h2 id="gkH">구글 지도 키</h2>
+  <div><label for="gkeyIn">API 키 (AIza로 시작)</label><input id="gkeyIn" placeholder="AIza..." autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <p class="muted" style="margin:0">한 번 넣으면 둘 다 구글 지도로 보여요. 키는 여행 암호로 잠긴 저장소에만 들어가요. 비우고 저장하면 기본 지도로 돌아가요.</p>
+  <div class="row" style="flex-wrap:nowrap"><button class="btn" type="submit" style="flex:1">저장</button><button class="btn line" type="button" data-close>닫기</button></div>
 </form></div>
 
 <div class="sheet" id="rateSheet" role="dialog" aria-modal="true" aria-labelledby="rtH"><form id="rateForm">
@@ -761,36 +769,89 @@ $('plForm').onsubmit=e=>{e.preventDefault();const name=$('plName').value.trim();
   if(changed&&!editPl?.recId)delete obj.ll;put('places',obj);closeSheets();geocode(obj)};
 $('plDel').onclick=()=>{const old=editPl;if(!old)return;del('places',old.id);closeSheets();toast(`‘${old.name}’ 지웠어요`,()=>put('places',old))};
 
-/* ---------- MAP ---------- */
-let map=null,mLayer=null,mapF='전체',showRecs=false;
+/* ---------- MAP (구글 지도 키가 있으면 구글, 없거나 실패하면 기본 지도) ---------- */
+let map=null,eng='',mLayer=null,gObjs=[],iw=null,gFail=false,gLoad=null,mapF='전체',showRecs=false;
 const REGION={'전체':null,'로마':[[41.86,12.42],[41.93,12.52]],'피렌체·토스카나':[[43.2,10.3],[43.88,11.4]],'나폴리·아말피':[[40.58,14.22],[40.88,14.65]]};
-function mk(color,size,html=''){return L.divIcon({className:'',html:`<div class="mk" style="width:${size}px;height:${size}px;background:${color}">${html}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]})}
+const gKey=()=>(S.meta.gmaps||{}).key||'';
 function pop(title,sub,q,city,recId){const f=recId?favOf(recId):null;
-  return `<div class="pop"><b>${esc(title)}</b><small>${esc(sub)}</small><div class="row"><a href="${esc(mapUrl(q,city))}" target="_blank" rel="noopener">구글 지도 ↗</a>${recId?`<button type="button" data-mapheart="${esc(recId)}" aria-pressed="${!!f}">${f?'♥ 관심':'♡ 관심'}</button>`:''}</div></div>`}
-function showMap(){
-  if(!window.L){$('mapStatus').textContent='지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return}
-  if(!map){map=L.map('mapEl',{zoomControl:false,attributionControl:true}).setView([42.3,12.6],6);
-    const esri='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_';
-    L.tileLayer(esri+'Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
-    L.tileLayer(esri+'Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(map);
-    L.control.zoom({position:'topright'}).addTo(map);mLayer=L.layerGroup().addTo(map)}
-  setTimeout(()=>{map.invalidateSize();drawMap(true)},60)}
-function drawMap(fit){
-  if(!map)return;mLayer.clearLayers();const t=T();const pts=t.pts||{};const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  chips($('mapF'),Object.keys(REGION),mapF,v=>{mapF=v;drawMap(true)});
-  for(const ln of t.lines||[]){const a=pts[ln[0]],b=pts[ln[1]];if(!a||!b)continue;
-    L.polyline([a.ll,b.ll],{color:ln[2]==='car'?css('--ocra'):css('--rosso'),weight:4,opacity:.85,dashArray:ln[2]==='car'?'2 8':null,lineCap:'round'}).addTo(mLayer)}
-  for(const[k,p]of Object.entries(pts)){L.marker(p.ll,{icon:mk('#fff',18,'<span style="width:8px;height:8px;border-radius:50%;background:#161616;display:block"></span>')}).bindPopup(pop(p.name,p.sub||'',p.q||p.name,'')).addTo(mLayer)}
-  (t.stays||[]).forEach((s,i)=>L.marker(s.ll,{icon:mk(css('--blu'),30,i+1),zIndexOffset:500}).bindPopup(pop(s.name,`숙소 · ${s.d}`,s.q||s.name,'')).addTo(mLayer));
+  return `<div class="pop"><b>${esc(title)}</b><small>${esc(sub)}</small><div class="row"><a href="${esc(mapUrl(q,city))}" target="_blank" rel="noopener">구글 지도 앱 ↗</a>${recId?`<button type="button" data-mapheart="${esc(recId)}" aria-pressed="${!!f}">${f?'♥ 관심':'♡ 관심'}</button>`:''}</div></div>`}
+function features(){
+  const t=T(),pts=t.pts||{},css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#161616';
+  const lines=(t.lines||[]).filter(l=>pts[l[0]]&&pts[l[1]]).map(l=>({a:pts[l[0]].ll,b:pts[l[1]].ll,car:l[2]==='car',color:l[2]==='car'?css('--ocra'):css('--rosso')}));
+  const marks=[];
+  for(const p of Object.values(pts))marks.push({ll:p.ll,dot:1,size:18,z:100,html:pop(p.name,p.sub||'',p.q||p.name,'')});
+  (t.stays||[]).forEach((x,i)=>marks.push({ll:x.ll,color:css('--blu'),size:30,label:String(i+1),z:500,html:pop(x.name,`숙소 · ${x.d}`,x.q||x.name,'')}));
   const favIds=new Set(S.places.map(p=>p.recId).filter(Boolean));
-  if(showRecs)RECS.filter(r=>!favIds.has(r.id)).forEach(r=>L.marker(r.ll,{icon:mk('#B5AFA5',14)}).bindPopup(pop(r.ko,`${r.city} · ${r.cat} · 추천`,r.name,r.city,r.id)).addTo(mLayer));
-  S.places.filter(p=>p.ll).forEach(p=>L.marker(p.ll,{icon:p.inPlan?mk(css('--ink')||'#161616',24,`<span style="font-size:10px">${pd(p.day).getDate()}</span>`):mk(css('--rosso'),18),zIndexOffset:p.inPlan?400:300})
-    .bindPopup(pop(p.name,`${p.city} · ${p.cat}${p.inPlan?` · ${md(p.day)} ${p.time||''}`:' · 관심'}`,p.addr||p.it||p.name,p.city,p.recId)).addTo(mLayer));
-  const noLL=S.places.filter(p=>!p.ll).length;$('mapStatus').textContent=noLL?`위치를 못 찾은 장소 ${noLL}곳은 지도에 없어요. 관심 목록의 '구글 지도'로 열어 보세요.`:'';
-  if(fit){const r=REGION[mapF];if(r)map.fitBounds(r,{padding:[16,16]});else{const all=[...Object.values(pts).map(p=>p.ll),...(t.stays||[]).map(s=>s.ll)];if(all.length)map.fitBounds(all,{padding:[30,30]})}}
+  if(showRecs)RECS.filter(r=>!favIds.has(r.id)).forEach(r=>marks.push({ll:r.ll,color:'#B5AFA5',size:14,z:200,html:pop(r.ko,`${r.city} · ${r.cat} · 추천`,r.name,r.city,r.id)}));
+  S.places.filter(p=>p.ll).forEach(p=>marks.push({ll:p.ll,color:p.inPlan?css('--ink'):css('--rosso'),size:p.inPlan?24:18,label:p.inPlan?String(pd(p.day).getDate()):'',z:p.inPlan?400:300,
+    html:pop(p.name,`${p.city} · ${p.cat}${p.inPlan?` · ${md(p.day)} ${p.time||''}`:' · 관심'}`,p.addr||p.it||p.name,p.city,p.recId)}));
+  const all=[...Object.values(pts).map(p=>p.ll),...(t.stays||[]).map(x=>x.ll)];
+  return{lines,marks,all};
 }
+function teardown(){if(!map)return;if(eng==='leaflet')map.remove();else{gObjs.forEach(o=>o.setMap(null));gObjs=[];$('mapEl').innerHTML=''}map=null;eng=''}
+function loadGoogle(key){
+  if(window.google?.maps?.Map)return Promise.resolve();
+  if(gLoad)return gLoad;
+  gLoad=new Promise((res,rej)=>{window.__gmReady=res;
+    window.gm_authFailure=()=>{gFail=true;teardown();$('mapStatus').textContent='구글 지도 키가 맞지 않거나 아직 켜지지 않았어요. 기본 지도로 보여드려요.';if($('v-map').classList.contains('on'))showMap()};
+    const sc=document.createElement('script');sc.async=true;sc.onerror=()=>{gLoad=null;rej()};
+    sc.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&language=ko&region=IT&loading=async&callback=__gmReady`;document.head.appendChild(sc)});
+  return gLoad;
+}
+async function showMap(){
+  renderMapKey();
+  const want=gKey()&&!gFail?'google':'leaflet';
+  if(map&&eng!==want)teardown();
+  if(!map){
+    if(want==='google'){
+      try{await loadGoogle(gKey())}catch{gFail=true;return showMap()}
+      if(map)return;
+      map=new google.maps.Map($('mapEl'),{center:{lat:42.3,lng:12.6},zoom:6,disableDefaultUI:true,zoomControl:true,fullscreenControl:true,clickableIcons:false,gestureHandling:'greedy',
+        styles:[{featureType:'poi.business',stylers:[{visibility:'off'}]},{featureType:'transit',elementType:'labels.icon',stylers:[{visibility:'off'}]}]});
+      iw=new google.maps.InfoWindow();eng='google';
+    }else{
+      if(!window.L){$('mapStatus').textContent='지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return}
+      map=L.map('mapEl',{zoomControl:false}).setView([42.3,12.6],6);
+      const esri='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_';
+      L.tileLayer(esri+'Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'}).addTo(map);
+      L.tileLayer(esri+'Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(map);
+      L.control.zoom({position:'topright'}).addTo(map);mLayer=L.layerGroup().addTo(map);eng='leaflet';
+    }
+  }
+  setTimeout(()=>{if(eng==='leaflet')map.invalidateSize();drawMap(true)},60);
+}
+function drawMap(fit){
+  if(!map)return;const F=features();
+  chips($('mapF'),Object.keys(REGION),mapF,v=>{mapF=v;drawMap(true)});
+  if(eng==='google'){
+    gObjs.forEach(o=>o.setMap(null));gObjs=[];const g=google.maps,P=ll=>({lat:ll[0],lng:ll[1]});
+    for(const l of F.lines)gObjs.push(new g.Polyline({map,path:[P(l.a),P(l.b)],strokeColor:l.color,strokeWeight:4,strokeOpacity:l.car?0:.85,
+      icons:l.car?[{icon:{path:'M 0,-1 0,1',strokeOpacity:1,strokeColor:l.color,strokeWeight:4,scale:2},offset:'0',repeat:'12px'}]:null}));
+    for(const m of F.marks){const mk=new g.Marker({map,position:P(m.ll),zIndex:m.z,
+        icon:{path:g.SymbolPath.CIRCLE,scale:m.dot?5:m.size/2,fillColor:m.dot?'#161616':m.color,fillOpacity:1,strokeColor:'#fff',strokeWeight:m.dot?4:2},
+        label:m.label?{text:m.label,color:'#fff',fontSize:'11px',fontWeight:'700'}:null});
+      mk.addListener('click',()=>{iw.setContent(m.html);iw.open({anchor:mk,map})});gObjs.push(mk)}
+    if(fit){const r=REGION[mapF]||F.all.length&&F.all;if(r){const bd=new g.LatLngBounds();r.forEach(ll=>bd.extend(P(ll)));map.fitBounds(bd,24)}}
+  }else{
+    mLayer.clearLayers();
+    const ic=(color,size,html='')=>L.divIcon({className:'',html:`<div class="mk" style="width:${size}px;height:${size}px;background:${color}">${html}</div>`,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]});
+    for(const l of F.lines)L.polyline([l.a,l.b],{color:l.color,weight:4,opacity:.85,dashArray:l.car?'2 8':null,lineCap:'round'}).addTo(mLayer);
+    for(const m of F.marks)L.marker(m.ll,{icon:m.dot?ic('#fff',18,'<span style="width:8px;height:8px;border-radius:50%;background:#161616;display:block"></span>'):ic(m.color,m.size,m.label?`<span style="font-size:${m.size>26?12:10}px">${m.label}</span>`:''),zIndexOffset:m.z}).bindPopup(m.html).addTo(mLayer);
+    if(fit){const r=REGION[mapF];if(r)map.fitBounds(r,{padding:[16,16]});else if(F.all.length)map.fitBounds(F.all,{padding:[30,30]})}
+  }
+  const noLL=S.places.filter(p=>!p.ll).length;
+  if(!gFail||eng==='google')$('mapStatus').textContent=noLL?`위치를 못 찾은 장소 ${noLL}곳은 지도에 없어요. 관심 목록의 '구글 지도'로 열어 보세요.`:'';
+}
+function closeMapPop(){if(eng==='google')iw&&iw.close();else map&&map.closePopup()}
+function renderMapKey(){$('gkeyBtn').textContent=gKey()?(gFail?'구글 지도 키 확인 필요':'구글 지도 연결됨 · 키 바꾸기'):'구글 지도 연결하기'}
+$('gkeyBtn').onclick=()=>{$('gkeyIn').value=gKey();openSheet('gkeySheet')};
+$('gkeyForm').onsubmit=e=>{e.preventDefault();const k=$('gkeyIn').value.trim(),old=gKey();
+  if(k&&!/^AIza[\w-]{30,}$/.test(k)){toast('키 모양이 이상해요. AIza로 시작하는 39자예요');return}
+  put('meta',{id:'gmaps',key:k});closeSheets();gFail=false;
+  if(window.google?.maps&&old&&k!==old){location.reload();return}
+  teardown();if($('v-map').classList.contains('on'))showMap();toast(k?'구글 지도로 바꿨어요':'기본 지도로 바꿨어요')};
 $('recToggle').onclick=()=>{showRecs=!showRecs;$('recToggle').setAttribute('aria-pressed',showRecs);drawMap(false)};
-$('mapEl').addEventListener('click',e=>{const b=e.target.closest('[data-mapheart]');if(!b)return;heartRec(b.dataset.mapheart);map.closePopup()});
+$('mapEl').addEventListener('click',e=>{const b=e.target.closest('[data-mapheart]');if(!b)return;heartRec(b.dataset.mapheart);closeMapPop()});
 
 /* ---------- FX ---------- */
 async function refreshFx(force){
@@ -927,13 +988,22 @@ function renderTalk(){
   const g=PHRASES.find(x=>x.cat===talkCat);
   $('talkList').innerHTML=(g?.items||[]).map((x,i)=>`<button type="button" class="ph" data-i="${i}"><div><div class="it" lang="it">${esc(x[0])}</div><div class="pr">${esc(x[1])}</div><div class="ko">${esc(x[2])}</div>${x[3]?`<div class="tip">${esc(x[3])}</div>`:''}</div><span class="spk" aria-hidden="true">${SPK}</span></button>`).join('');
 }
+let itVoice=null;
+function pickVoice(){const vs=('speechSynthesis' in window)?speechSynthesis.getVoices():[];itVoice=vs.find(v=>/^it[-_]IT/i.test(v.lang)&&/google|alice|federica|luca|elsa|isabella|diego/i.test(v.name))||vs.find(v=>/^it/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.addEventListener?.('voiceschanged',pickVoice)}
+function say(text,btn){
+  if(!('speechSynthesis' in window)){toast('이 기기에선 읽어 주기가 안 돼요');return}
+  const ss=speechSynthesis;if(ss.speaking||ss.pending)ss.cancel();ss.resume();
+  const u=new SpeechSynthesisUtterance(text);u.lang='it-IT';u.rate=.9;u.volume=1;if(!itVoice)pickVoice();if(itVoice)u.voice=itVoice;
+  let started=false;u.onstart=()=>{started=true};
+  document.querySelectorAll('.ph.on').forEach(p=>p.classList.remove('on'));btn.classList.add('on');
+  u.onend=u.onerror=()=>btn.classList.remove('on');
+  ss.speak(u);
+  setTimeout(()=>{if(!started&&!ss.speaking){btn.classList.remove('on');
+    toast(/iPhone|iPad/.test(navigator.userAgent)?'소리가 안 나면 아이폰 옆 무음 스위치를 꺼 보세요':(itVoice?'소리가 안 나요. 볼륨을 확인해 주세요':'이 기기에 이탈리아어 음성이 없어요'))}},1800);
+}
 $('talkList').onclick=e=>{const b=e.target.closest('.ph');if(!b)return;const x=PHRASES.find(g=>g.cat===talkCat).items[+b.dataset.i];
-  if(!('speechSynthesis' in window)){toast('이 폰에선 읽어 주기가 안 돼요');return}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x[0].replace(/…/g,'').replace(/ \/ /g,', '));u.lang='it-IT';u.rate=.85;
-  const v=speechSynthesis.getVoices().find(v=>/^it/i.test(v.lang));if(v)u.voice=v;
-  document.querySelectorAll('.ph.on').forEach(p=>p.classList.remove('on'));b.classList.add('on');u.onend=u.onerror=()=>b.classList.remove('on');
-  speechSynthesis.speak(u)};
-if('speechSynthesis' in window)speechSynthesis.getVoices();
+  say(x[0].replace(/…/g,'').replace(/ \/ /g,', ').trim(),b)};
 
 /* ---------- boot ---------- */
 function renderAll(){renderMe();renderTalk();renderHome();renderPlan();renderExplore();renderFx();renderMoney();renderPack();renderDocs();if(map&&$('v-map').classList.contains('on'))drawMap(false)}
