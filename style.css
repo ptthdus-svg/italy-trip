@@ -303,3 +303,12 @@ summary:focus-visible{outline:2px solid var(--acc);outline-offset:-3px;border-ra
 .kpill[class*=" k-"]{color:var(--k);padding:5px 11px 5px 9px;border-radius:99px;background:color-mix(in srgb,var(--k) 14%,var(--card))}
 .route .ln{color:var(--k)}.no.k-air:not(.q),.no.k-rail:not(.q),.no.k-car:not(.q),.no.k-stay:not(.q){background:var(--k)}
 .back{display:inline-flex;align-items:center;gap:4px;min-height:44px;text-decoration:none;font-size:15px;font-weight:500;color:var(--mute)}.back svg{width:18px;height:18px;transform:rotate(180deg)}.pc.np .tx .row{gap:6px}
+
+/* 인스타 링크로 채우기 · 정리 대기 */
+.igbox{background:var(--card);border-radius:var(--r);padding:14px}.igbox[hidden]{display:none}.igbox p{margin:8px 0 0}
+.igrow{display:flex;gap:8px;align-items:center}.igrow textarea{flex:1;min-width:0;min-height:44px;height:44px;resize:none;overflow:hidden;white-space:pre;background:var(--soft)}.igrow .btn{flex:none}
+#igOut:not(:empty){margin-top:10px;font-size:14px}#igOut .row{margin-top:10px}
+.iglist{display:grid;margin-top:8px}.sheet .iglist label{display:flex;gap:12px;align-items:center;min-height:48px;margin:0;padding:6px 0;color:var(--ink)}.iglist label+label{border-top:1px solid var(--line)}
+.iglist input{flex:none;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--ink)}.iglist span{min-width:0}.iglist b,.iglist small{display:block;overflow-wrap:anywhere}.iglist small{color:var(--mute);font-weight:400}
+.igcap{margin-top:10px}.igcap summary{color:var(--mute);cursor:pointer}.igcap p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;font-size:13px}
+.igsnip{margin:4px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}

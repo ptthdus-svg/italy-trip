@@ -67,7 +67,7 @@ const CITY_LEG={'로마':['로마'],'피렌체':['피렌체'],'소도시':['피�
 const cityDays=c=>days().filter(d=>{const l=legOf(d);return l&&(CITY_LEG[c]||[]).includes(l.key)||(c==='나폴리'&&d==='2027-05-07')});
 
 /* 새 항목은 DB의 meta 칸에 '종류:이름'으로 저장해요. 예전 데이터와 섞이지 않고, DB 설정을 바꿀 필요도 없어요.
-   todo: 할 일 · book: 따로 만든 예약 · fix: 확정 예약에 덧붙인 정보 · day: 날짜별 확정/이동수단 · pin: 주차장·ZTL · info: 직접 확인한 장소 정보 · prepay: 미리 낸 돈 낸 사람 */
+   todo: 할 일 · book: 따로 만든 예약 · fix: 확정 예약에 덧붙인 정보 · day: 날짜별 확정/이동수단 · pin: 주차장·ZTL · info: 직접 확인한 장소 정보 · prepay: 미리 낸 돈 낸 사람 · ig: 정리 대기 중인 인스타 링크 */
 const vget=(kind,id)=>S.meta[kind+':'+id]||null;
 const vlist=kind=>Object.entries(S.meta).filter(([k])=>k.startsWith(kind+':')).map(([k,v])=>({...v,id:k.slice(kind.length+1)}));
 const vput=(kind,id,data)=>{const{id:_,...d}=data;put('meta',{...d,id:kind+':'+id})};
@@ -385,6 +385,7 @@ function renderExplore(){
     ?DISHES.filter(d=>d.city===recCity).map(d=>`<article class="pc"><button type="button" class="hit" data-dish="${esc(d.id)}" aria-label="${esc(d.ko)} 자세히"></button>${photo(d.id,'',d.ko)||`<span class="th">${tIcon('food')}</span>`}<div class="tx"><small>${esc(d.name)}</small><b>${esc(d.ko)}</b><p>${esc(d.desc)}</p><span class="row"><span class="pill">먹을 수 있는 곳 ${(d.at||[]).length}</span></span></div></article>`).join('')||'<div class="empty">이 도시 음식은 아직 없어요.</div>'
     :recIn(recCity,recCat).map(recCard).join('')||(mineHere.length?'':'<div class="empty">이 분류엔 아직 추천이 없어요.<br>찾아본 곳이 있으면 위의 장소 추가를 눌러 주세요.</div>'));
   const fs=S.places.slice().sort((a,b)=>(a.created||0)-(b.created||0));
+  renderIgWait();
   $('favTab').textContent=`관심 ${fs.length}`;
   $('favCount').textContent=fs.length?`${fs.length}곳 · ${fs.filter(p=>p.inPlan).length}곳 일정에 넣음`:'';
   const cs=[...new Set([...CITIES,...fs.map(p=>p.city)])].filter(c=>fs.some(p=>p.city===c));
@@ -422,7 +423,7 @@ function placeView(ref){showDetail(()=>{const p=placeOf(ref);if(!p)return'';cons
     <div class="acts"><button type="button" class="btn" data-slot="${esc(fav?fav.id:p.id)}">${ic('calendar-plus')}${fav?.inPlan?'날짜·시간 바꾸기':'일정에 추가'}</button>
       ${fav?.inPlan?`<button type="button" class="btn line" data-bk="place:${esc(fav.id)}">${ic('ticket')}예약 관리</button>`:''}
       ${book?`<a class="btn line" href="${esc(book)}" target="_blank" rel="noopener">공식 예약</a>`:''}${safeUrl(f.url)&&f.url!==book?`<a class="btn line" href="${esc(f.url)}" target="_blank" rel="noopener">공식 사이트</a>`:''}
-      <a class="btn line" href="${esc(mapUrl(p.q,p.city))}" target="_blank" rel="noopener">${ic('navigation')}구글 지도</a></div>
+      <a class="btn line" href="${esc(mapUrl(p.q,p.city))}" target="_blank" rel="noopener">${ic('navigation')}구글 지도</a>${safeUrl(fav?.ig)?`<a class="btn line" href="${esc(fav.ig)}" target="_blank" rel="noopener">인스타 게시물</a>`:''}</div>
     ${!book&&['must','rec','ticket'].includes(p.res)?`<p class="cap">예약 링크 ${askPill}</p>`:''}
     <div class="row"><button type="button" class="lk" data-info="${esc(p.id)}">확인한 정보 적기</button>${fav&&!p.rec?`<button type="button" class="lk" data-pledit="${esc(fav.id)}">장소 수정</button>`:''}${fav?.inPlan?`<button type="button" class="lk" data-mapday="${esc(fav.day)}">이 날 동선 보기</button>`:''}</div>
     ${near.length?`<details class="fold" data-k="near"${isOpen('near')}><summary>${ic('map-pin')}<span>가까운 곳</span><b>${near.length}</b>${ic('chevron-down')}</summary><div class="in">${near.map(x=>`<button type="button" class="li" data-view="${esc(x.r.id)}">${thumb(x.r.id,CAT_TYPE[x.r.cat])}<span class="tx"><b>${esc(x.r.ko)}</b><small>${esc(CAT_LABEL(x.r.cat))} · 직선거리 ${mTxt(x.d)}</small></span>${ic('chevron-right')}</button>`).join('')}</div></details>`:''}
@@ -453,8 +454,54 @@ let editPl=null,plCity,plCat,plRes;
 function plForm(p){editPl=p||null;$('plH').textContent=p?'장소 수정':'장소 추가';$('plName').value=p?.name||'';$('plAddr').value=p?.addr||'';$('plMemo').value=p?.memo||'';
   plCity=p?.city||recCity||'로마';plCat=p?.cat||(PL_CATS.includes(recCat)?recCat:'식당');plRes=p?.res||'no';
   chips($('plCity'),CITIES,plCity,v=>plCity=v);chips($('plCat'),PL_CATS,plCat,v=>plCat=v,CAT_LABEL);chips($('plRes'),['must','rec','queue','no'],plRes,v=>plRes=v,v=>RES[v][0]);
+  igReset(!p);
   $('plDel').hidden=!p;openSheet('plSheet')}
 $('addPl').onclick=()=>plForm(null);
+/* 인스타 링크로 채우기: 서버가 본문만 읽어 오고, 장소는 insta.js 규칙으로 찾아요. 못 찾으면 '정리 대기'에 남겨요 */
+let igCur=null,igRun=0;
+const igWaits=()=>vlist('ig').sort((a,b)=>(b.created||0)-(a.created||0));
+function igReset(show){igCur=null;igRun++;$('igBox').hidden=!show;$('igIn').value='';$('igOut').innerHTML='';$('igGo').disabled=false}
+function igDone(){if(igCur?.key&&vget('ig',igCur.key))vdel('ig',igCur.key);igCur=null}
+function igFill(p){if(p.name)$('plName').value=p.name;if(p.addr)$('plAddr').value=p.addr;if(p.memo)$('plMemo').value=p.memo;
+  if(p.city)$('plCity').querySelector(`[data-v="${p.city}"]`)?.click();if(p.cat)$('plCat').querySelector(`[data-v="${p.cat}"]`)?.click();if(p.res)$('plRes').querySelector(`[data-v="${p.res}"]`)?.click()}
+const igKeep=()=>igCur?.link?`<button type="button" class="btn line sm" data-igkeep>${vget('ig',igCur.key)?'정리 대기에 그대로 두기':'링크만 저장하고 나중에 정리'}</button>`:'';
+const igText=()=>igCur?.caption?`<details class="igcap"><summary>본문 보기</summary><p>${esc(igCur.caption)}</p></details>`:'';
+function igShow(){const f=igCur.found=INSTA.parse(igCur.caption||''),dup=igCur.link&&S.places.find(p=>p.ig===igCur.link);
+  const note=dup?`<p class="cap">이 게시물에서 이미 ‘${esc(dup.name)}’을 담았어요.</p>`:'';
+  if(f.length>1){$('igOut').innerHTML=`${note}<p><b>${f.length}곳을 찾았어요.</b> 담을 곳을 골라 주세요.</p><div class="iglist">${f.map((p,i)=>`<label><input type="checkbox" value="${i}"><span><b>${esc(p.name)}</b><small>${esc([p.city||plCity,CAT_LABEL(p.cat||plCat),p.addr].filter(Boolean).join(' · '))}</small></span></label>`).join('')}</div><div class="row"><button type="button" class="btn sm" data-igadd disabled>고른 곳 담기</button>${igKeep()}</div>${igText()}`;return}
+  if(f.length===1)igFill(f[0]);else if(igCur.caption){const h=INSTA.hints(igCur.caption);igFill({city:h.city,cat:h.cat,res:h.res})}
+  $('igOut').innerHTML=note+(f[0]?.name?'<p><b>아래 칸을 채웠어요.</b> 맞는지 보고 저장해 주세요.</p>':`<p><b>${igCur.caption?'본문에서 가게 이름을 못 찾았어요.':'이 게시물은 읽을 수 없어요.'}</b> 이름을 직접 적거나 링크만 저장해 주세요.</p>`)+(f[0]?.name?'':`<div class="row">${igKeep()}</div>`)+igText()}
+async function igLoad(){const raw=$('igIn').value.trim();if(!raw){$('igIn').focus();return}
+  const link=INSTA.linkOf(raw),rest=raw.replace(/https?:\/\/\S+/g,'').trim();
+  if(!link){if(/https?:\/\/(www\.)?instagram\.com/i.test(raw)&&!rest){$('igOut').innerHTML='<p>계정 주소 말고 게시물이나 릴스 링크를 넣어 주세요.</p>';return}
+    igCur={...(igCur?.link?{link:igCur.link,key:igCur.key}:{}),caption:raw.slice(0,6000)};igShow();return}
+  igCur={link,key:INSTA.keyOf(link),caption:rest.length>20?rest.slice(0,6000):''};if(igCur.caption){igShow();return}
+  const run=++igRun;$('igGo').disabled=true;$('igOut').innerHTML='<p>게시물을 읽는 중이에요…</p>';
+  let r=null;try{const res=await fetch(SB_URL+'/functions/v1/insta',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,url:link}),signal:AbortSignal.timeout?.(30000)});r=await res.json()}catch{}
+  if(run!==igRun)return;$('igGo').disabled=false;
+  if(r?.reason==='code'){lockOut();closeSheets();return}
+  if(r?.key){igCur.key=r.key;igCur.link=r.link}
+  if(r?.ok)Object.assign(igCur,{caption:r.caption,author:r.author});
+  if(!r||r.reason==='server'){$('igOut').innerHTML=`<p><b>연결이 안 돼요.</b> 링크만 저장해 두면 나중에 다시 읽을 수 있어요.</p><div class="row">${igKeep()}</div>`;return}
+  igShow()}
+$('igGo').onclick=igLoad;
+$('igIn').addEventListener('paste',()=>setTimeout(()=>{if(INSTA.linkOf($('igIn').value))igLoad()},0));
+$('igIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();igLoad()}});
+const igPicked=()=>[...$('igOut').querySelectorAll('input:checked')].map(x=>igCur.found[+x.value]);
+$('igOut').addEventListener('change',()=>{const b=$('igOut').querySelector('[data-igadd]');if(b){const n=igPicked().length;b.disabled=!n;b.textContent=n?`${n}곳 담기`:'고른 곳 담기'}});
+$('igOut').addEventListener('click',e=>{
+  if(e.target.closest('[data-igkeep]')){const{key,link,caption='',author=''}=igCur;if(!vget('ig',key))vput('ig',key,{link,caption,author,by:me,created:Date.now()});closeSheets();setX('fav');renderExplore();toast('정리 대기에 저장했어요');return}
+  if(!e.target.closest('[data-igadd]'))return;
+  const now=Date.now(),objs=igPicked().map((p,i)=>({id:uid()+i,name:p.name,city:p.city||plCity,cat:p.cat||plCat,addr:p.addr,memo:p.memo,res:p.res,by:me,inPlan:false,day:'',time:'',created:now+i,...(igCur.link?{ig:igCur.link}:{})}));
+  if(!objs.length)return;objs.forEach(o=>put('places',o));igDone();closeSheets();setX('fav');renderExplore();toast(`${objs.length}곳을 관심에 담았어요`);
+  // 위치 찾기는 무료 서비스라 1초에 한 번씩만 물어봐요
+  (async()=>{const wait=()=>new Promise(r=>setTimeout(r,1100));for(const o of objs){const c=IT[o.city]&&!['기타','소도시'].includes(o.city)?IT[o.city]+', ':'';
+    if(!(o.addr&&await geocode('places',o.id,o.addr))){if(o.addr)await wait();await geocode('places',o.id,`${o.name}, ${c}Italia`)}await wait()}})()});
+function renderIgWait(){const w=igWaits();$('igWait').innerHTML=w.length?`<div class="cityhd"><b>정리 대기</b><span class="muted">${w.length}</span></div><div class="stack" style="margin-bottom:18px">${w.map(x=>`<div class="card fav"><div class="tx"><b>${esc(x.author?'@'+x.author:'인스타 게시물')}</b><p class="igsnip">${esc((x.caption||'아직 내용을 읽지 못했어요.').replace(/\s+/g,' ').slice(0,90))}</p></div><div class="row"><button type="button" class="btn sm" data-igopen="${esc(x.id)}">이름 적기</button><a class="btn line sm" href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener">게시물 보기</a><button type="button" class="lk" data-igdel="${esc(x.id)}">지우기</button></div></div>`).join('')}</div>`:''}
+$('igWait').addEventListener('click',e=>{let b;
+  if(b=e.target.closest('[data-igopen]')){const x=vget('ig',b.dataset.igopen);if(!x)return;const id=b.dataset.igopen;plForm(null);$('igIn').value=x.link;
+    if(x.caption){igCur={link:x.link,key:id,caption:x.caption,author:x.author};igShow()}else igLoad()}
+  if(b=e.target.closest('[data-igdel]')){const id=b.dataset.igdel,x=vget('ig',id);if(!x)return;vdel('ig',id);toast('정리 대기에서 지웠어요',()=>vput('ig',id,x))}});
 async function geocode(col,id,q){if(!navigator.onLine)return;
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&accept-language=ko&q='+encodeURIComponent(q));const j=await r.json();
     if(j[0]){const cur=S[col].find(x=>x.id===id);if(cur&&!cur.ll)put(col,{...cur,ll:[+j[0].lat,+j[0].lon]});return true}}catch{}return false}
@@ -465,7 +512,8 @@ $('plForm').onsubmit=e=>{e.preventDefault();const name=$('plName').value.trim();
   const changed=isNew||editPl.name!==name||editPl.city!==plCity||(editPl.addr||'')!==addr;
   const obj={...(editPl||{}),id:editPl?.id||uid(),name,city:plCity,cat:plCat,addr,memo:$('plMemo').value.trim(),res:plRes,by:editPl?.by||me,inPlan:editPl?.inPlan||false,day:editPl?.day||'',time:editPl?.time||'',created:editPl?.created||Date.now()};
   if(changed&&!editPl?.recId){delete obj.ll;const l=url&&linkLL(url);if(l)obj.ll=l}
-  put('places',obj);closeSheets();
+  if(isNew&&igCur?.link)obj.ig=igCur.link;
+  put('places',obj);if(isNew)igDone();closeSheets();
   if(isNew){recCity=recCities.includes(plCity)?plCity:recCity;if(REC_CATS.includes(plCat)&&recCities.includes(plCity)){recCat=plCat;setX('rec')}else setX('fav');renderExplore();
     toast(`‘${name}’ 추가했어요`,()=>slotForm(S.places.find(x=>x.id===obj.id)||obj),'일정에 추가')}
   if(!obj.ll){const c=IT[plCity]&&plCity!=='기타'&&plCity!=='소도시'?IT[plCity]+', ':'';(async()=>{const ok=(addr&&!url&&await geocode('places',obj.id,addr))||await geocode('places',obj.id,`${name}, ${c}Italia`);

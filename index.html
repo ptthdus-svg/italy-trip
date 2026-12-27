@@ -88,6 +88,7 @@
     </div>
     <div id="x-fav" hidden>
       <div class="between" style="margin-bottom:10px"><span class="muted" id="favCount"></span></div>
+      <div id="igWait"></div>
       <div id="favList"></div>
     </div>
   </section>
@@ -262,6 +263,10 @@
 
 <div class="sheet" id="plSheet" role="dialog" aria-modal="true" aria-labelledby="plH"><form id="plForm">
   <div><h2 id="plH">장소 추가</h2><p class="muted" style="margin:4px 0 0">직접 찾은 곳도 추천 장소처럼 일정, 동선, 예약에 이어져요.</p></div>
+  <div id="igBox" class="igbox"><label for="igIn">인스타 링크로 채우기</label>
+    <div class="igrow"><textarea id="igIn" rows="1" placeholder="게시물 링크 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button type="button" class="btn sm" id="igGo">불러오기</button></div>
+    <p class="cap">자동 DM으로 알려주는 게시물이나 비공개 게시물은 읽을 수 없어요.<br>본문 글을 복사해 붙여넣어도 돼요.</p>
+    <div id="igOut" aria-live="polite"></div></div>
   <div><label for="plName">이름</label><input id="plName" placeholder="예: 인스타에서 본 카페" autocomplete="off"></div>
   <div><label>도시</label><div class="row" id="plCity"></div></div>
   <div><label>분류</label><div class="row" id="plCat"></div></div>
@@ -318,6 +323,7 @@
 <script src="icons.js"></script>
 <script src="place-data.js"></script>
 <script src="photos.js"></script>
+<script src="insta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
