@@ -302,3 +302,4 @@ summary:focus-visible{outline:2px solid var(--acc);outline-offset:-3px;border-ra
 .th:has(.k-air){background:color-mix(in srgb,var(--air) 14%,var(--card))}.th:has(.k-rail){background:color-mix(in srgb,var(--rail) 14%,var(--card))}.th:has(.k-car){background:color-mix(in srgb,var(--car) 16%,var(--card))}.th:has(.k-stay){background:color-mix(in srgb,var(--stay) 14%,var(--card))}
 .kpill[class*=" k-"]{color:var(--k);padding:5px 11px 5px 9px;border-radius:99px;background:color-mix(in srgb,var(--k) 14%,var(--card))}
 .route .ln{color:var(--k)}.no.k-air:not(.q),.no.k-rail:not(.q),.no.k-car:not(.q),.no.k-stay:not(.q){background:var(--k)}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;text-decoration:none;font-size:15px;font-weight:500;color:var(--mute)}.back svg{width:18px;height:18px;transform:rotate(180deg)}.pc.np .tx .row{gap:6px}

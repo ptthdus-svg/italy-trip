@@ -65,7 +65,8 @@
 
   <!-- MAP -->
   <section class="view" id="v-map">
-    <div class="between vh"><h1>지도</h1><button class="chip" id="recToggle" aria-pressed="false">추천 장소도 보기</button></div>
+    <a class="back" href="#plan"><svg class="lu" data-lu="chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>일정으로</a>
+    <div class="between vh"><h1>동선</h1><button class="chip" id="recToggle" aria-pressed="false">추천 장소도 보기</button></div>
     <div class="seg" id="mapSeg" role="group" aria-label="지도 보기"><button data-m="all">전체 동선</button><button data-m="city">도시별</button><button data-m="day">날짜별</button></div>
     <div class="chips" id="mapF"></div>
     <div class="mapwrap"><div id="mapEl" role="application" aria-label="여행 지도"></div></div>
@@ -77,7 +78,7 @@
 
   <!-- EXPLORE -->
   <section class="view" id="v-explore">
-    <h1 style="margin:4px 0 14px">둘러보기</h1>
+    <div class="between vh"><h1>둘러보기</h1><button type="button" class="btn sm" id="addPl"><svg class="lu" data-lu="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>장소 추가</button></div>
     <div class="seg" role="group" aria-label="보기"><button data-x="rec" aria-pressed="true">추천</button><button data-x="fav" aria-pressed="false" id="favTab">관심</button></div>
     <div id="x-rec">
       <div class="chips" id="recCity"></div>
@@ -86,7 +87,7 @@
       <div class="pcs" id="recList"></div>
     </div>
     <div id="x-fav" hidden>
-      <div class="between" style="margin-bottom:10px"><span class="muted" id="favCount"></span><button class="btn sm" id="addPl">직접 추가</button></div>
+      <div class="between" style="margin-bottom:10px"><span class="muted" id="favCount"></span></div>
       <div id="favList"></div>
     </div>
   </section>
@@ -173,7 +174,6 @@
 <nav class="tabs" aria-label="메뉴">
   <a href="#home" data-v="home" aria-label="홈"><svg class="lu" data-lu="house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>홈</span></a>
   <a href="#plan" data-v="plan" aria-label="일정"><svg class="lu" data-lu="calendar-days" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>일정</span></a>
-  <a href="#map" data-v="map" aria-label="지도"><svg class="lu" data-lu="map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>지도</span></a>
   <a href="#explore" data-v="explore" aria-label="둘러보기"><svg class="lu" data-lu="compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>둘러보기</span></a>
   <a href="#money" data-v="money" aria-label="가계부"><svg class="lu" data-lu="wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>가계부</span></a>
   <a href="#talk" data-v="talk" aria-label="회화"><svg class="lu" data-lu="languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span>회화</span></a>
@@ -261,11 +261,11 @@
 </form></div>
 
 <div class="sheet" id="plSheet" role="dialog" aria-modal="true" aria-labelledby="plH"><form id="plForm">
-  <h2 id="plH">직접 추가</h2>
+  <div><h2 id="plH">장소 추가</h2><p class="muted" style="margin:4px 0 0">직접 찾은 곳도 추천 장소처럼 일정, 동선, 예약에 이어져요.</p></div>
   <div><label for="plName">이름</label><input id="plName" placeholder="예: 인스타에서 본 카페" autocomplete="off"></div>
   <div><label>도시</label><div class="row" id="plCity"></div></div>
   <div><label>분류</label><div class="row" id="plCat"></div></div>
-  <div><label for="plAddr">주소 또는 구글 지도 링크</label><input id="plAddr" placeholder="https://maps.app.goo.gl/..." autocomplete="off"></div>
+  <div><label for="plAddr">주소 또는 구글 지도 링크</label><input id="plAddr" placeholder="구글 지도에서 공유한 내용을 붙여넣어도 돼요" autocomplete="off"><p class="cap" style="margin:6px 4px 0">주소를 넣으면 동선에 위치가 가장 정확하게 나와요.</p></div>
   <div><label>예약</label><div class="row" id="plRes"></div></div>
   <div><label for="plMemo">메모</label><textarea id="plMemo" rows="2"></textarea></div>
   <div class="row" style="flex-wrap:nowrap"><button class="btn" type="submit" style="flex:1">저장</button><button class="btn line" type="button" id="plDel" hidden>삭제</button><button class="btn line" type="button" data-close>닫기</button></div>

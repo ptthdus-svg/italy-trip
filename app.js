@@ -134,7 +134,7 @@ function route(){let h=location.hash.slice(1);
   if(SUBS.includes(h)){setSub(h);h='ready'}if(h==='fav'){setX('fav');h='explore'}if(h==='fx')h='money';
   const v=VIEWS.includes(h)?h:'home';
   VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v===(v==='map'?'plan':v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   scrollTo(0,0);if(v==='map')showMap();if(v==='plan')centerDay()}
 addEventListener('hashchange',route);
 const go=h=>{while(document.querySelector('.sheet.on'))closeSheets();if(location.hash==='#'+h)route();else location.hash=h};
@@ -375,13 +375,15 @@ const recIn=(city,cat)=>RECS.filter(r=>r.city===city&&(r.cat===cat||(cat==='사�
 const inPlanPill=p=>p?.inPlan?`<span class="pill dark">${esc(md(p.day))} ${esc(p.time||p.part||'')}</span>`:'';
 const heartBtn=(id,on,name)=>`<button type="button" class="heart" data-heart="${esc(id)}" aria-pressed="${!!on}" aria-label="${esc(name)} 관심">${ic('heart')}</button>`;
 const recCard=r=>{const f=favOf(r.id),has=PHOTOS[r.id];return `<article class="pc${has?'':' np'}"><button type="button" class="hit" data-view="${esc(r.id)}" aria-label="${esc(r.ko)} 자세히"></button>${has?photo(r.id,'',r.ko):`<span class="th">${tIcon(CAT_TYPE[r.cat])}</span>`}<div class="tx"><small>${esc(r.name)}</small><b>${esc(r.ko)}</b><p>${esc(r.desc)}</p><span class="row">${resPill(r.res)}${inPlanPill(f)}</span></div>${heartBtn(r.id,f,r.ko)}</article>`};
+const ownCard=p=>`<article class="pc np"><button type="button" class="hit" data-view="${esc(p.id)}" aria-label="${esc(p.name)} 자세히"></button><span class="th">${tIcon(CAT_TYPE[p.cat])}</span><div class="tx"><small>${esc(p.by||'우리')} 추가</small><b>${esc(p.name)}</b>${p.memo?`<p>${esc(p.memo)}</p>`:''}<span class="row">${resPill(p.res)}${inPlanPill(p)}</span></div></article>`;
 function renderExplore(){
   if(!recCity){const l=legOf(today());recCity=l?dayCity(today()):'로마'}
   chips($('recCity'),recCities,recCity,v=>{recCity=v;renderExplore()},cityLabel);
   chips($('recCat'),REC_CATS,recCat,v=>{recCat=v;renderExplore()},CAT_LABEL);
-  $('recList').innerHTML=recCat==='대표 음식'
+  const mineHere=S.places.filter(p=>!p.recId&&p.city===recCity&&p.cat===recCat);
+  $('recList').innerHTML=mineHere.map(ownCard).join('')+(recCat==='대표 음식'
     ?DISHES.filter(d=>d.city===recCity).map(d=>`<article class="pc"><button type="button" class="hit" data-dish="${esc(d.id)}" aria-label="${esc(d.ko)} 자세히"></button>${photo(d.id,'',d.ko)||`<span class="th">${tIcon('food')}</span>`}<div class="tx"><small>${esc(d.name)}</small><b>${esc(d.ko)}</b><p>${esc(d.desc)}</p><span class="row"><span class="pill">먹을 수 있는 곳 ${(d.at||[]).length}</span></span></div></article>`).join('')||'<div class="empty">이 도시 음식은 아직 없어요.</div>'
-    :recIn(recCity,recCat).map(recCard).join('')||'<div class="empty">이 분류엔 아직 추천이 없어요.</div>';
+    :recIn(recCity,recCat).map(recCard).join('')||(mineHere.length?'':'<div class="empty">이 분류엔 아직 추천이 없어요.<br>찾아본 곳이 있으면 위의 장소 추가를 눌러 주세요.</div>'));
   const fs=S.places.slice().sort((a,b)=>(a.created||0)-(b.created||0));
   $('favTab').textContent=`관심 ${fs.length}`;
   $('favCount').textContent=fs.length?`${fs.length}곳 · ${fs.filter(p=>p.inPlan).length}곳 일정에 넣음`:'';
@@ -448,18 +450,26 @@ $('slotForm').onsubmit=e=>{e.preventDefault();if(!slotP)return;const p=slotP.fre
 $('slotDel').onclick=()=>{if(!slotP)return;const old=S.places.find(x=>x.id===slotP.id);if(!old)return;put('places',{...old,inPlan:false,day:'',time:'',part:''});closeSheets();toast('일정에서 뺐어요',()=>put('places',old))};
 /* 직접 추가한 장소 */
 let editPl=null,plCity,plCat,plRes;
-function plForm(p){editPl=p||null;$('plH').textContent=p?'장소 수정':'직접 추가';$('plName').value=p?.name||'';$('plAddr').value=p?.addr||'';$('plMemo').value=p?.memo||'';
-  plCity=p?.city||recCity||'로마';plCat=p?.cat||'식당';plRes=p?.res||'no';
+function plForm(p){editPl=p||null;$('plH').textContent=p?'장소 수정':'장소 추가';$('plName').value=p?.name||'';$('plAddr').value=p?.addr||'';$('plMemo').value=p?.memo||'';
+  plCity=p?.city||recCity||'로마';plCat=p?.cat||(PL_CATS.includes(recCat)?recCat:'식당');plRes=p?.res||'no';
   chips($('plCity'),CITIES,plCity,v=>plCity=v);chips($('plCat'),PL_CATS,plCat,v=>plCat=v,CAT_LABEL);chips($('plRes'),['must','rec','queue','no'],plRes,v=>plRes=v,v=>RES[v][0]);
   $('plDel').hidden=!p;openSheet('plSheet')}
 $('addPl').onclick=()=>plForm(null);
 async function geocode(col,id,q){if(!navigator.onLine)return;
   try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&accept-language=ko&q='+encodeURIComponent(q));const j=await r.json();
-    if(j[0]){const cur=S[col].find(x=>x.id===id);if(cur&&!cur.ll)put(col,{...cur,ll:[+j[0].lat,+j[0].lon]})}}catch{}}
+    if(j[0]){const cur=S[col].find(x=>x.id===id);if(cur&&!cur.ll)put(col,{...cur,ll:[+j[0].lat,+j[0].lon]});return true}}catch{}return false}
+// 구글 지도 긴 링크에는 좌표가 들어 있어요 (짧은 링크에는 없어요)
+const linkLL=u=>{let s=u;try{s=decodeURIComponent(u)}catch{}const m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||s.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||s.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);return m&&+m[1]>35&&+m[1]<48&&+m[2]>6&&+m[2]<19?[+m[1],+m[2]]:null};
 $('plForm').onsubmit=e=>{e.preventDefault();const name=$('plName').value.trim();if(!name){$('plName').focus();return}
-  const changed=!editPl||editPl.name!==name||editPl.city!==plCity;
-  const obj={...(editPl||{}),id:editPl?.id||uid(),name,city:plCity,cat:plCat,addr:$('plAddr').value.trim(),memo:$('plMemo').value.trim(),res:plRes,by:editPl?.by||me,inPlan:editPl?.inPlan||false,day:editPl?.day||'',time:editPl?.time||'',created:editPl?.created||Date.now()};
-  if(changed&&!editPl?.recId)delete obj.ll;put('places',obj);closeSheets();if(!obj.ll)geocode('places',obj.id,`${name}, ${IT[plCity]&&plCity!=='기타'&&plCity!=='소도시'?IT[plCity]+', ':''}Italia`)};
+  const raw=$('plAddr').value.trim(),url=(raw.match(/https:\/\/\S+/)||[])[0]||'',addr=url||raw,isNew=!editPl;
+  const changed=isNew||editPl.name!==name||editPl.city!==plCity||(editPl.addr||'')!==addr;
+  const obj={...(editPl||{}),id:editPl?.id||uid(),name,city:plCity,cat:plCat,addr,memo:$('plMemo').value.trim(),res:plRes,by:editPl?.by||me,inPlan:editPl?.inPlan||false,day:editPl?.day||'',time:editPl?.time||'',created:editPl?.created||Date.now()};
+  if(changed&&!editPl?.recId){delete obj.ll;const l=url&&linkLL(url);if(l)obj.ll=l}
+  put('places',obj);closeSheets();
+  if(isNew){recCity=recCities.includes(plCity)?plCity:recCity;if(REC_CATS.includes(plCat)&&recCities.includes(plCity)){recCat=plCat;setX('rec')}else setX('fav');renderExplore();
+    toast(`‘${name}’ 추가했어요`,()=>slotForm(S.places.find(x=>x.id===obj.id)||obj),'일정에 추가')}
+  if(!obj.ll){const c=IT[plCity]&&plCity!=='기타'&&plCity!=='소도시'?IT[plCity]+', ':'';(async()=>{const ok=(addr&&!url&&await geocode('places',obj.id,addr))||await geocode('places',obj.id,`${name}, ${c}Italia`);
+    if(!ok&&navigator.onLine)toast('위치를 못 찾았어요. 주소를 넣으면 동선에 나와요',()=>plForm(S.places.find(x=>x.id===obj.id)),'주소 넣기')})()}};
 $('plDel').onclick=()=>{const old=editPl;if(!old)return;del('places',old.id);closeSheets();toast(`‘${old.name}’ 지웠어요`,()=>put('places',old))};
 
 /* ---------- MAP (구글 지도 키가 있으면 구글, 없거나 실패하면 기본 지도) ---------- */
