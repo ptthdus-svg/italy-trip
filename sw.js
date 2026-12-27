@@ -1,6 +1,6 @@
 // 네트워크 우선: 새 버전이 있으면 받고, 오프라인이면 저장해 둔 화면을 보여줘요.
 // 예약 서류(trip-docs)와 장소 사진(italy-img) 캐시는 여기서 지우지 않아요.
-const CACHE="italy-v6",IMG="italy-img";
+const CACHE="italy-v7",IMG="italy-img";
 const CORE=["./","./index.html","./style.css","./app.js","./icons.js","./place-data.js","./photos.js","./recs.js","./phrases.js","./manifest.webmanifest","./icon-192.png","./apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>/^italy-v/.test(k)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
